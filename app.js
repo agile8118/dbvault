@@ -1,6 +1,7 @@
 const { S3Client, ListObjectsV2Command, GetObjectCommand, CopyObjectCommand } = require("@aws-sdk/client-s3");
 const { Upload } = require("@aws-sdk/lib-storage");
 const { spawn } = require("child_process");
+const { PassThrough } = require("stream");
 const fs = require("fs");
 
 const REGION = "us-east-2";
@@ -38,7 +39,13 @@ const backupDatabase = (db, timestamp) =>
   new Promise((resolve, reject) => {
     console.log(`Backing up ${db}...`);
 
-    const dump = spawn("pg_dump", ["-U", "postgres", "--clean", "--if-exists", "--create", db]);
+    const pgEnv = { ...process.env, ...(process.env.DB_PASSWORD && { PGPASSWORD: process.env.DB_PASSWORD }) };
+    const dump = spawn("pg_dump", [
+      "-h", process.env.DB_HOST || "localhost",
+      "-p", process.env.DB_PORT || "5432",
+      "-U", process.env.DB_USER || "postgres",
+      "--clean", "--if-exists", "--create", db,
+    ], { env: pgEnv });
 
     let stderr = "";
     dump.stderr.on("data", (d) => (stderr += d));

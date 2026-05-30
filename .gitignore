@@ -1,6 +1,7 @@
 README.md
 sample.sh
 node_modules/
+.env
 
 .terraform/
 terraform.tfstate
