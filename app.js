@@ -126,9 +126,21 @@ const getLatestKey = async (db) => {
   return matching[0];
 };
 
-const restoreDatabase = async (db) => {
-  const key = await getLatestKey(db);
+const terminateConnections = (db) =>
+  new Promise((resolve, reject) => {
+    const psql = spawn("psql", [
+      "-h", keys.DB_HOST, "-p", keys.DB_PORT, "-U", keys.DB_USER, "-d", "postgres",
+      "-c", `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${db}' AND pid <> pg_backend_pid()`,
+    ], { env: { ...process.env, PGPASSWORD: keys.DB_PASSWORD }, stdio: "inherit" });
+    psql.on("error", reject);
+    psql.on("close", (code) => code === 0 ? resolve() : reject(new Error(`terminate connections failed (${code})`)));
+  });
+
+const restoreDatabase = async (db, timestamp) => {
+  const key = timestamp ? `backups/${timestamp}/${db}-bak.sql` : await getLatestKey(db);
   console.log(`  Restoring ${db} from s3://${BUCKET}/${key}...`);
+
+  await terminateConnections(db);
 
   const { Body } = await s3Client.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
 
@@ -151,17 +163,21 @@ const restoreDatabase = async (db) => {
   console.log(`-> ${db} restored`);
 };
 
-const restoreAll = async (dbs = DATABASES) => {
-  console.log(`\nRestoring: ${dbs.join(", ")}`);
+const restoreAll = async (dbs = DATABASES, timestamp) => {
+  console.log(`\nRestoring: ${dbs.join(", ")}${timestamp ? ` @ ${timestamp}` : ""}`);
   for (const db of dbs) {
     try {
-      await restoreDatabase(db);
+      await restoreDatabase(db, timestamp);
     } catch (err) {
       console.error(`-> ${db}: ${err.message}`);
     }
   }
   console.log(`Done.`);
 };
+
+// For now it just removes the trailing slash if present, but we could add more normalization later if needed.
+// So both "dbvault restore all@2024-08-01T12-00-00" and "dbvault restore all@2024-08-01T12-00-00/" would work as expected.
+const normalizeTimestamp = (ts) => ts && ts.replace(/\/$/, "");
 
 // ── CLI / Scheduler ───────────────────────────────────────────────────────────
 
@@ -191,12 +207,13 @@ const resolveTargets = (target) => {
   }
 
   if (command === "restore") {
-    if (!target) { console.error("Usage: dbvault restore <database|all>"); process.exit(1); }
-    await restoreAll(resolveTargets(target));
+    if (!target) { console.error("Usage: dbvault restore <database|all>[@timestamp]"); process.exit(1); }
+    const [dbPart, timestamp] = target.split("@");
+    await restoreAll(resolveTargets(dbPart), normalizeTimestamp(timestamp));
     process.exit(0);
   }
 
   console.error(`Unknown command "${command}".`);
-  console.error("Usage: dbvault [backup|restore] [<database>|all]");
+  console.error("Usage: dbvault [backup|restore] [<database>|all][@timestamp]");
   process.exit(1);
 })();
