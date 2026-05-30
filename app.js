@@ -1,8 +1,8 @@
 const { S3Client, ListObjectsV2Command, GetObjectCommand, CopyObjectCommand } = require("@aws-sdk/client-s3");
 const { Upload } = require("@aws-sdk/lib-storage");
 const { spawn } = require("child_process");
-const { PassThrough } = require("stream");
 const fs = require("fs");
+const keys = require("./keys");
 
 const REGION = "us-east-2";
 const DATABASES = ["citymarket", "weer", "pagser", "rustle", "harbourfront"];
@@ -39,13 +39,12 @@ const backupDatabase = (db, timestamp) =>
   new Promise((resolve, reject) => {
     console.log(`Backing up ${db}...`);
 
-    const pgEnv = { ...process.env, ...(process.env.DB_PASSWORD && { PGPASSWORD: process.env.DB_PASSWORD }) };
     const dump = spawn("pg_dump", [
-      "-h", process.env.DB_HOST || "localhost",
-      "-p", process.env.DB_PORT || "5432",
-      "-U", process.env.DB_USER || "postgres",
+      "-h", keys.DB_HOST,
+      "-p", keys.DB_PORT,
+      "-U", keys.DB_USER,
       "--clean", "--if-exists", "--create", db,
-    ], { env: pgEnv });
+    ], { env: { ...process.env, PGPASSWORD: keys.DB_PASSWORD } });
 
     let stderr = "";
     dump.stderr.on("data", (d) => (stderr += d));
@@ -135,8 +134,9 @@ const restoreDatabase = async (db) => {
 
   await new Promise((resolve, reject) => {
     // Connect to the system "postgres" DB — the dump's DROP/CREATE DATABASE handles the rest
-    const psql = spawn("psql", ["-U", "postgres", "-d", "postgres"], {
+    const psql = spawn("psql", ["-h", keys.DB_HOST, "-p", keys.DB_PORT, "-U", keys.DB_USER, "-d", "postgres"], {
       stdio: ["pipe", "inherit", "inherit"],
+      env: { ...process.env, PGPASSWORD: keys.DB_PASSWORD },
     });
 
     psql.on("error", reject);

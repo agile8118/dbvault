@@ -4,7 +4,7 @@
   "description": "Automated PostgreSQL backup to S3 with restore support",
   "main": "app.js",
   "scripts": {
-    "start": "node app.js",
+    "start": "./env.sh node app.js",
     "prod": "./env.sh pm2 start ecosystem.config.js"
 
   },
