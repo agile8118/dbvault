@@ -18,12 +18,19 @@ const s3Client = new S3Client({ region: REGION });
 
 // ── Helper Functions ─────────────────────────────────────────────────────────
 
-const log = (status, msg) =>
+const log = (status, msg) => {
   console.log(`[${status}] [${new Date().toLocaleString()}] ${msg}`);
-const isDaily = (timestamp) => /^\d{4}-\d{2}-\d{2}$/.test(timestamp);
+}
+
+const isDaily = (timestamp) => {
+  return /^\d{4}-\d{2}-\d{2}$/.test(timestamp);
+};
+
 // For now it just removes the trailing slash if present, but we could add more normalization later if needed.
 // So both "dbvault restore all@2024-08-01T12-00-00" and "dbvault restore all@2024-08-01T12-00-00/" would work as expected.
-const normalizeTimestamp = (ts) => ts && ts.replace(/\/$/, "");
+const normalizeTimestamp = (ts) => {
+  return ts && ts.replace(/\/$/, "");
+};
 
 const resolveTargets = (target) => {
   if (target === "all") return DATABASES;
@@ -115,8 +122,9 @@ const backupAll = async (dbs = DATABASES, daily = false) => {
         );
         log("+", `Daily backup ${db}@${date}`);
       }
-    } catch {
-      log("-", `Error backing up ${db}.`);
+    } catch (err) {
+      log("-", `Error backing up ${db}:`);
+      console.error(err);
     }
   }
 };

@@ -4,9 +4,8 @@
   "description": "Automated PostgreSQL backup to S3 with restore support",
   "main": "app.js",
   "scripts": {
-    "start": "./env.sh node app.js",
-    "prod": "./env.sh pm2 start ecosystem.config.js"
-
+    "start": "node app.js",
+    "prod": "pm2 start ecosystem.config.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1051.0",

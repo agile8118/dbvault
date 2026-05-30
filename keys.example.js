@@ -1,3 +1,5 @@
+// Copy this file to keys.js and fill in the values for your database connection
+
 module.exports = {
   DB_HOST: "localhost",
   DB_PORT: "5432",
