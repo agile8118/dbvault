@@ -17,8 +17,27 @@ provider "aws" {
   region = "us-east-2"
 }
 
+resource "aws_s3_bucket_versioning" "db_vault" {
+  bucket = "db-vault-5421"
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+# COMPLIANCE mode: no one (including root) can delete or overwrite a version
+# until its retention period expires. Requires versioning. 
+# We do this to protect our backups from accidental deletion or overwriting (for example if we get hacked).
+resource "aws_s3_bucket_object_lock_configuration" "db_vault" {
+  bucket              = "db-vault-5421"
+  object_lock_enabled = "Enabled"
+
+  depends_on = [aws_s3_bucket_versioning.db_vault]
+}
+
 resource "aws_s3_bucket_lifecycle_configuration" "db_vault" {
   bucket = "db-vault-5421"
+
+  depends_on = [aws_s3_bucket_versioning.db_vault]
 
   rule {
     id     = "expire-15min-backups"
@@ -30,6 +49,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "db_vault" {
 
     expiration {
       days = 7
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 8
     }
   }
 
@@ -43,6 +66,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "db_vault" {
 
     expiration {
       days = 30
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 8
     }
   }
 }
