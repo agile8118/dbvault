@@ -3,14 +3,16 @@
 # This script loads environment variables either from a local .env file (for development) 
 # or from AWS SSM (for production), and then executes the given command.
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
 if [ "${DOCKER:-false}" = "true" ]; then
     echo "Running in Docker: Environment variables already injected by Docker Compose..."
-elif [ -f .env ]; then
+elif [ -f "$SCRIPT_DIR/.env" ]; then
     echo "Running Locally: Loading environment variables from .env file..."
     set -a
 
     # source is not available in dash, so we use . instead.
-    . ./.env
+    . "$SCRIPT_DIR/.env"
 
     set +a
 else

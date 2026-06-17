@@ -5,7 +5,7 @@ const {
 } = require("@aws-sdk/client-s3");
 const { Upload } = require("@aws-sdk/lib-storage");
 const { spawn } = require("child_process");
-const REGION = "us-east-2";
+const REGION = "us-east-1";
 const BUCKET = process.env.TF_VAR_db_vault_bucket;
 const DATABASES = ["citymarket", "weer", "pagser", "rustle", "harbourfront"];
 const INTERVAL_MS = 15 * 60 * 1000; // 15 minutes

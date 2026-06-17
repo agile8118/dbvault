@@ -1,8 +1,8 @@
 terraform {
   backend "s3" {
-    bucket = "udcc-terraform-state-2341"
+    bucket = "udcc-terraform-state-9123"
     key    = "dbvault/lifecycle.tfstate"
-    region = "us-east-2"
+    region = "us-east-1"
     use_lockfile = true
     encrypt      = true
   }
@@ -16,15 +16,20 @@ terraform {
 }
 
 provider "aws" {
-  region = "us-east-2"
+  region = "us-east-1"
 }
 
 variable "db_vault_bucket" {
   type = string
 }
 
-resource "aws_s3_bucket_versioning" "db_vault" {
+resource "aws_s3_bucket" "db_vault" {
   bucket = var.db_vault_bucket
+  object_lock_enabled = true
+}
+
+resource "aws_s3_bucket_versioning" "db_vault" {
+  bucket = aws_s3_bucket.db_vault.id
   versioning_configuration {
     status = "Enabled"
   }
@@ -34,14 +39,14 @@ resource "aws_s3_bucket_versioning" "db_vault" {
 # until its retention period expires. Requires versioning. 
 # We do this to protect our backups from accidental deletion or overwriting (for example if we get hacked).
 resource "aws_s3_bucket_object_lock_configuration" "db_vault" {
-  bucket              = var.db_vault_bucket
+  bucket              = aws_s3_bucket.db_vault.id
   object_lock_enabled = "Enabled"
 
   depends_on = [aws_s3_bucket_versioning.db_vault]
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "db_vault" {
-  bucket = var.db_vault_bucket
+  bucket = aws_s3_bucket.db_vault.id
 
   depends_on = [aws_s3_bucket_versioning.db_vault]
 
