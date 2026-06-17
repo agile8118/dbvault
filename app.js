@@ -5,12 +5,9 @@ const {
 } = require("@aws-sdk/client-s3");
 const { Upload } = require("@aws-sdk/lib-storage");
 const { spawn } = require("child_process");
-const fs = require("fs");
-const keys = require("./keys");
-
 const REGION = "us-east-2";
+const BUCKET = process.env.TF_VAR_db_vault_bucket;
 const DATABASES = ["citymarket", "weer", "pagser", "rustle", "harbourfront"];
-const BUCKET = "db-vault-5421";
 const INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
 const DAILY_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
@@ -51,17 +48,16 @@ const backupDatabase = (db, timestamp) => {
       "pg_dump",
       [
         "-h",
-        keys.DB_HOST,
+        process.env.DB_HOST,
         "-p",
-        keys.DB_PORT,
+        process.env.DB_PORT,
         "-U",
-        keys.DB_USER,
+        process.env.DB_USER,
         "--clean",
         "--if-exists",
         "--create",
         db,
       ],
-      { env: { ...process.env, PGPASSWORD: keys.DB_PASSWORD } },
     );
 
     let stderr = "";
@@ -137,20 +133,17 @@ const terminateConnections = (db) => {
       "psql",
       [
         "-h",
-        keys.DB_HOST,
+        process.env.DB_HOST,
         "-p",
-        keys.DB_PORT,
+        process.env.DB_PORT,
         "-U",
-        keys.DB_USER,
+        process.env.DB_USER,
         "-d",
         "postgres",
         "-c",
         `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${db}' AND pid <> pg_backend_pid()`,
       ],
-      {
-        env: { ...process.env, PGPASSWORD: keys.DB_PASSWORD },
-        stdio: "inherit",
-      },
+      { stdio: "inherit" },
     );
     psql.on("error", reject);
     psql.on("close", (code) =>
@@ -176,18 +169,15 @@ const restoreDatabase = async (db, timestamp) => {
       "psql",
       [
         "-h",
-        keys.DB_HOST,
+        process.env.DB_HOST,
         "-p",
-        keys.DB_PORT,
+        process.env.DB_PORT,
         "-U",
-        keys.DB_USER,
+        process.env.DB_USER,
         "-d",
         "postgres",
       ],
-      {
-        stdio: ["pipe", "inherit", "inherit"],
-        env: { ...process.env, PGPASSWORD: keys.DB_PASSWORD },
-      },
+      { stdio: ["pipe", "inherit", "inherit"] },
     );
 
     psql.on("error", reject);

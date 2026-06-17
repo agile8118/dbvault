@@ -2,7 +2,9 @@ module.exports = {
   apps: [
     {
       name: "dbvault",
-      script: "app.js",
+      script: "env.sh",
+      args: "node app.js",
+      interpreter: "/bin/sh",
       cwd: "/home/ubuntu/dbvault",
       instances: 1,
       autorestart: true,

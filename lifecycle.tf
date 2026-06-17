@@ -3,6 +3,8 @@ terraform {
     bucket = "udcc-terraform-state-2341"
     key    = "dbvault/lifecycle.tfstate"
     region = "us-east-2"
+    use_lockfile = true
+    encrypt      = true
   }
 
   required_providers {
@@ -17,8 +19,12 @@ provider "aws" {
   region = "us-east-2"
 }
 
+variable "db_vault_bucket" {
+  type = string
+}
+
 resource "aws_s3_bucket_versioning" "db_vault" {
-  bucket = "db-vault-5421"
+  bucket = var.db_vault_bucket
   versioning_configuration {
     status = "Enabled"
   }
@@ -28,14 +34,14 @@ resource "aws_s3_bucket_versioning" "db_vault" {
 # until its retention period expires. Requires versioning. 
 # We do this to protect our backups from accidental deletion or overwriting (for example if we get hacked).
 resource "aws_s3_bucket_object_lock_configuration" "db_vault" {
-  bucket              = "db-vault-5421"
+  bucket              = var.db_vault_bucket
   object_lock_enabled = "Enabled"
 
   depends_on = [aws_s3_bucket_versioning.db_vault]
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "db_vault" {
-  bucket = "db-vault-5421"
+  bucket = var.db_vault_bucket
 
   depends_on = [aws_s3_bucket_versioning.db_vault]
 
