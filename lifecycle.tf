@@ -38,12 +38,22 @@ resource "aws_s3_bucket_versioning" "db_vault" {
 # COMPLIANCE mode: no one (including root) can delete or overwrite a version
 # until its retention period expires. Requires versioning. 
 # We do this to protect our backups from accidental deletion or overwriting (for example if we get hacked).
-resource "aws_s3_bucket_object_lock_configuration" "db_vault" {
-  bucket              = aws_s3_bucket.db_vault.id
-  object_lock_enabled = "Enabled"
 
-  depends_on = [aws_s3_bucket_versioning.db_vault]
-}
+# Uncomment this resource if you want to enforce a default retention for all objects in the bucket. Otherwise only daily 
+# backups will have the 7-day retention specified in app.js. The 15-minute backups will not have any retention and can be deleted immediately. 
+
+# resource "aws_s3_bucket_object_lock_configuration" "db_vault" {
+#   bucket = aws_s3_bucket.db_vault.id
+
+#   rule {
+#     default_retention {
+#       mode = "COMPLIANCE"
+#       days = 7
+#     }
+#   }
+
+#   depends_on = [aws_s3_bucket_versioning.db_vault]
+# }
 
 resource "aws_s3_bucket_lifecycle_configuration" "db_vault" {
   bucket = aws_s3_bucket.db_vault.id

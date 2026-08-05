@@ -106,7 +106,7 @@ const backupAll = async (dbs = DATABASES, daily = false) => {
       if (daily) {
         const date = new Date().toISOString().slice(0, 10);
         const destKey = `daily/${date}/${db}-bak.sql`;
-        const retainUntil = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+        const retainUntil = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days from now
         await s3Client.send(
           new CopyObjectCommand({
             Bucket: BUCKET,

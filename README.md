@@ -65,6 +65,12 @@ The lifecycle and lock windows for `daily/` are deliberately staggered so cleanu
 - **8 days noncurrent** — when a `daily/` object is overwritten, the old version becomes noncurrent and is cleaned up 1 day after its lock expires.
 - **30 days** — current version expiry. Well beyond the 7-day lock window.
 
+#### Example:
+
+- Day 0: daily backup written, 7-day lock starts and no one can delete or update it
+- Day 7: lock expires
+- Day 30: lifecycle deletes it
+
 ## IAM Policy
 
 The EC2 instance role should have this policy:
@@ -91,6 +97,8 @@ The EC2 instance role should have this policy:
   ]
 }
 ```
+
+Currently you will not need the s3:ListBucket permission. You will only need it if you want to list objects in the bucket and then grab the latest one so that simply running "dbvault restore citymarket" without the timestamp will work. But that feature is not implemented yet, so you can omit it for now if you want but we kept it in the policy for reference.
 
 ## Infrastructure
 
